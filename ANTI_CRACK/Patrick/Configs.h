@@ -1,0 +1,4 @@
+#pragma once
+
+#define TGCFG_BOT_TOKEN  "8865622455:AAELFUd7e5a5E3m888WVcOzOL9kk4Baqqrg"
+#define TGCFG_OWNER_ID   "8971990148"
