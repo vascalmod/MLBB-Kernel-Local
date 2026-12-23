@@ -32,6 +32,11 @@ namespace Features {
         float creep_alert_size = g_Preferences.get<float>(AY_OBFUSCATE("Turtle/Lord Alert Size")) != 0.0f ? g_Preferences.get<float>(AY_OBFUSCATE("Turtle/Lord Alert Size")) : 1.0f;
 
     }
+    namespace FOV {
+        bool active = false;
+        float origin = 0.0f;
+        int target = g_Preferences.get<int>(AY_OBFUSCATE("DroneSlider"));
+    }
     namespace Minimap {
         bool enable = g_Preferences.get<bool>(AY_OBFUSCATE("Minimap Icon"));
         bool monsters = g_Preferences.get<bool>(AY_OBFUSCATE("Minimap Monsters"));
@@ -133,6 +138,8 @@ namespace Features {
             float cas = g_Preferences.get<float>(AY_OBFUSCATE("Turtle/Lord Alert Size"));
             ESP::creep_alert_size = cas != 0.0f ? cas : 1.0f;
         }
+        FOV::target = g_Preferences.get<int>(AY_OBFUSCATE("DroneSlider"));
+        FOV::active = FOV::target > 0;
         Minimap::enable = g_Preferences.get<bool>(AY_OBFUSCATE("Minimap Icon"));
         Minimap::monsters = g_Preferences.get<bool>(AY_OBFUSCATE("Minimap Monsters"));
         Minimap::minions_dot = g_Preferences.get<bool>(AY_OBFUSCATE("Minimap Minions Dot"));

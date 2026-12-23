@@ -239,6 +239,7 @@ namespace Menu {
             Features::ESP::esp_minions || Features::ESP::esp_creepName || Features::ESP::esp_creep_alert ||
             Features::ESP::esp_creepHealth || Features::ESP::esp_creepHPText) n++;
         if (Features::Skill::auto_retri) n++;
+        if (Features::FOV::active) n++;
         return n;
     }
 
@@ -854,6 +855,18 @@ namespace Menu {
         EndCard();
         }
 
+    }
+
+    // ========================================================================
+    //  PAGE: DRONE VIEW
+    // ========================================================================
+    inline void DrawDroneViewPage() {
+        DrawSubHeader(T("Camera Zoom", "Zoom Kamera", "Зум"));
+        DrawCard();
+        if (DrawPrefSliderInt("DroneSlider", T("Zoom", "Zoom", "Зум"), &Features::FOV::target, 0, 30)) {
+            Features::FOV::active = Features::FOV::target > 0;
+        }
+        EndCard();
     }
 
     // ========================================================================
@@ -1514,7 +1527,7 @@ namespace Menu {
             s_PrefsLoaded = true;
         }
 
-        static float s_navAnim[6] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+        static float s_navAnim[7] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
 
         // ========================================
         // Main Menu Window
@@ -1534,15 +1547,16 @@ namespace Menu {
             snprintf(menuTitle, sizeof(menuTitle), "@vascalvip | MLBB (%s)", modeName);
             ImGui::Begin(menuTitle, &p_showMenu, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
 
-            const char* tabLabels[6] = {
+            const char* tabLabels[7] = {
                 T("Minimap", "Peta", "Миникарта"),
                 T("ESP", "ESP", "ESP"),
                 T("Auto Skill", "Skill Otomatis", "Авто Скилл"),
+                T("Drone View", "Drone View", "Дрон"),
                 T("Room Info", "Info Ruangan", "Комната"),
                 T("Settings", "Pengaturan", "Настройки"),
                 T("Exit", "Keluar", "Выход"),
             };
-            const char* tabIcons[6] = { ICON_FA_MAP, ICON_FA_EYE, ICON_FA_BOLT, ICON_FA_USERS, ICON_FA_GEAR, ICON_FA_POWER_OFF };
+            const char* tabIcons[7] = { ICON_FA_MAP, ICON_FA_EYE, ICON_FA_BOLT, ICON_FA_CROSSHAIRS, ICON_FA_USERS, ICON_FA_GEAR, ICON_FA_POWER_OFF };
 
             // ========================================
             // Header - page context: where am I / what is on
@@ -1554,14 +1568,14 @@ namespace Menu {
             {
                 float gap    = Theme::S(Theme::TabGap);
                 float avail  = ImGui::GetContentRegionAvail().x;
-                float tabW   = (avail - gap * 5.0f) / 6.0f;
+                float tabW   = (avail - gap * 6.0f) / 7.0f;
                 float navH   = Theme::S(Theme::NavHeight);
 
-                for (int ti = 0; ti < 6; ti++) {
+                for (int ti = 0; ti < 7; ti++) {
                     if (ti > 0) ImGui::SameLine(0, gap);
                     ImGui::PushID(200 + ti);
                     bool active = (page == ti + 1);
-                    bool isExit = (ti == 5);
+                    bool isExit = (ti == 6);
                     s_navAnim[ti] = Theme::AnimStep(s_navAnim[ti], active ? 1.0f : 0.0f);
                     if (DrawNavItem(tabIcons[ti], tabLabels[ti], tabW, navH, s_navAnim[ti], active, isExit)) page = ti + 1;
                     ImGui::PopID();
@@ -1580,9 +1594,10 @@ namespace Menu {
                 case 1: DrawMinimapPage();   break;
                 case 2: DrawEspPage();       break;
                 case 3: DrawAutoSkillPage(); break;
-                case 4: DrawRoomInfoPage();  break;
-                case 5: DrawSettingsPage();  break;
-                case 6: DrawExitPage();      break;
+                case 4: DrawDroneViewPage(); break;
+                case 5: DrawRoomInfoPage();  break;
+                case 6: DrawSettingsPage();  break;
+                case 7: DrawExitPage();      break;
                 default: page = 1;           break;
             }
             ImGui::EndChild();
@@ -1607,7 +1622,7 @@ namespace Menu {
                 dl->AddText(ImVec2(fp.x + Theme::S(13.0f), cy - lh * 0.5f), U32(Theme::TextSecondary), sbuf);
 
                 char pbuf[64];
-                snprintf(pbuf, sizeof(pbuf), "%s  %d/6", tabLabels[page >= 1 && page <= 6 ? page - 1 : 0], page);
+                snprintf(pbuf, sizeof(pbuf), "%s  %d/7", tabLabels[page >= 1 && page <= 7 ? page - 1 : 0], page);
                 float pw = ImGui::CalcTextSize(pbuf).x;
                 float px = fp.x + w - pw - (g_isRecording ? Theme::S(56.0f) : 0.0f);
                 dl->AddText(ImVec2(px, cy - lh * 0.5f), U32(Theme::TextMuted), pbuf);

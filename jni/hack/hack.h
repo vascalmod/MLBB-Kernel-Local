@@ -12,6 +12,7 @@ constexpr int MAX_MONSTER_SIZE = 200;
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <cstdint>
 #include <map>
 #include <pthread.h>
 #include <unordered_map>
@@ -1256,6 +1257,57 @@ namespace Hack {
         return activeBackend().read<Unity::Matrix>(ptrs.CameraInternal + Camera_m_matrix);
     }
 
+    inline void SetFieldOfView(float value) {
+        if (!ptrs.CameraInternal) return;
+
+        float v7 = activeBackend().read<float>(ptrs.CameraInternal + 340);
+        if (Features::FOV::origin == 0.0f) {
+            Features::FOV::origin = v7;
+        }
+        float addedValue = Features::FOV::origin + value;
+        float v8 = fminf(addedValue, 179.0f);
+        if (addedValue < 0.00001f)
+            v8 = 0.00001f;
+        if (v7 != v8) {
+            v7 = v8;
+            activeBackend().write<float>(ptrs.CameraInternal + 340, v8);
+        }
+        int v9 = activeBackend().read<int>(ptrs.CameraInternal + 1252);
+        activeBackend().write<std::uint16_t>(ptrs.CameraInternal + 1248, static_cast<std::uint16_t>(257));
+        if (v9 == 2) {
+            float v10 = activeBackend().read<float>(ptrs.CameraInternal + 60) * 0.5f;
+            float v11 = tanf((float)(v7 * 0.017453) * 0.5);
+            std::uint64_t v12 = activeBackend().read<std::uint64_t>(ptrs.CameraInternal + 64);
+            float v13 = v10 / v11;
+            activeBackend().write<float>(ptrs.CameraInternal + 72, v13);
+            activeBackend().write<std::uint64_t>(ptrs.CameraInternal + 2292, v12);
+            float v14 = activeBackend().read<float>(ptrs.CameraInternal + 1216);
+            float v16 = activeBackend().read<float>(ptrs.CameraInternal + 56);
+            float v15 = activeBackend().read<float>(ptrs.CameraInternal + 60);
+            int v17 = activeBackend().read<int>(ptrs.CameraInternal + 76);
+
+            if (v16 == 0.0f || v14 == 0.0f) {
+                activeBackend().write<std::uint8_t>(ptrs.CameraInternal + 1249, static_cast<std::uint8_t>(1));
+                return;
+            }
+
+            float v18 = (v14 * v15) / v16;
+            if (v17 == 3 && v18 > 1.0f || v17 == 2 || v17 == 4 && v18 < 1.0f) {
+                float v19 = atanf(((v16 / v14) * 0.5f) / (v13 == 0.0f ? 1.0f : v13));
+                float v20 = v18 * activeBackend().read<float>(ptrs.CameraInternal + 2296);
+                activeBackend().write<float>(ptrs.CameraInternal + 2288, v19 * 114.59f);
+                activeBackend().write<float>(ptrs.CameraInternal + 2296, v20);
+            } else {
+                float current2296 = activeBackend().read<float>(ptrs.CameraInternal + 2296);
+                float write2292 = (v18 != 0.0f) ? ((1.0f / v18) * current2296) : current2296;
+                float write2288 = atanf((v15 * 0.5f) / (v13 == 0.0f ? 1.0f : v13)) * 114.59f;
+                activeBackend().write<float>(ptrs.CameraInternal + 2292, write2292);
+                activeBackend().write<float>(ptrs.CameraInternal + 2288, write2288);
+            }
+            activeBackend().write<std::uint8_t>(ptrs.CameraInternal + 1249, static_cast<std::uint8_t>(1));
+        }
+    }
+
     inline void InitRetriButtonsOnce(const Vector2& screen) {
         static bool initialized = false;
         if (!initialized) {
@@ -1553,6 +1605,7 @@ namespace Hack {
             g_spellStates.clear();
             g_intelOrder.clear();
             ptrs.Reset();
+            Features::FOV::origin = 0.0f;
             return;
         }
 
@@ -1672,6 +1725,19 @@ namespace Hack {
             : mapCenter;
 
         Unity::Matrix p_Matrix = GetMatrix();
+
+        static float currentSmoothFov = 0.0f;
+        float targetFov = (float)Features::FOV::target;
+        float lerpSpeed = 4.0f * ImGui::GetIO().DeltaTime;
+        if (lerpSpeed > 1.0f) lerpSpeed = 1.0f;
+        currentSmoothFov += (targetFov - currentSmoothFov) * lerpSpeed;
+        if (currentSmoothFov > 0.1f) {
+            SetFieldOfView(currentSmoothFov);
+        } else if (currentSmoothFov <= 0.1f && Features::FOV::origin > 0.0f && Features::FOV::target == 0) {
+            SetFieldOfView(0.0f);
+            currentSmoothFov = 0.0f;
+            Features::FOV::origin = 0.0f;
+        }
 
         Vector2 selfScreenPos;
         bool selfOnScreen = WorldToScreen(p_Matrix, screen, selfPlayer.m_vCachePosition(), selfScreenPos);

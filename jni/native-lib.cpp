@@ -261,7 +261,7 @@ int main(int argc, char** argv) {
         });
         input.SetVolumeDownCallback([] {
             if (Menu::p_showMenu) {
-                Menu::page = Menu::page < 6 ? Menu::page + 1 : 1;
+                Menu::page = Menu::page < 7 ? Menu::page + 1 : 1;
             }
         });
         input.Initialize();
